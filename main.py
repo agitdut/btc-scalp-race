@@ -91,6 +91,13 @@ class Bot:
         # close, or the replay rejects it as below the minimum notional.
         return -(-amount * 10**13 // (close * 10**6))
 
+    def _buy_slice(self):
+        # One $100 buy slice: the order the bot places both when it starts
+        # entering and on each following entering bar.
+        return {"side": "buy", "symbol": SYMBOL,
+                "notional_quote_units": SLICE_BUY,
+                "max_slippage_bps": MAX_SLIPPAGE_BPS}
+
     def on_batch(self, state, batch):
         # Feed the EMAs only from fresh bars; a batch with no CBBTC bar
         # (a gap minute) adds nothing and decides nothing.
@@ -152,9 +159,7 @@ class Bot:
         # --- entering: one $100 slice per bar until the position is built ---
         if self.mode == "entering":
             if state.cash >= SLICE_BUY and state.value(SYMBOL, self.qty(state)) < TARGET_SLICES * SLICE_BUY:
-                return [{"side": "buy", "symbol": SYMBOL,
-                         "notional_quote_units": SLICE_BUY,
-                         "max_slippage_bps": MAX_SLIPPAGE_BPS}]
+                return [self._buy_slice()]
             self.mode = "holding"
             self.entry_close = close
             self.peak = close
@@ -168,9 +173,7 @@ class Bot:
             self.mode = "entering"
             self.ever_entered = True
             if state.cash >= SLICE_BUY:
-                return [{"side": "buy", "symbol": SYMBOL,
-                         "notional_quote_units": SLICE_BUY,
-                         "max_slippage_bps": MAX_SLIPPAGE_BPS}]
+                return [self._buy_slice()]
         return []
 
 
